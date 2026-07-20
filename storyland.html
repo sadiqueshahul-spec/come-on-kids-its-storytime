@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Luma's Storybook Sky — Magical Interactive Stories for Kids</title>
+<meta name="description" content="An interactive storytelling library for kids featuring classic fairy tales, folk tales from around the world, and brand-new AI-generated stories — with flip-card art and mini story games.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  /* ============================================================
+     TOKENS
+  ============================================================ */
+  :root{
+    --night-deep:#12122a;
+    --night-mid:#1f1f47;
+    --night-light:#2c2c66;
+    --gold:#F6B93B;
+    --gold-light:#FFD888;
+    --coral:#FF6F91;
+    --coral-light:#FFAEC2;
+    --coral-dark:#D1486A;
+    --teal:#4ECDC4;
+    --teal-light:#A3EDE6;
+    --teal-dark:#2E9E96;
+    --lavender:#B39DDB;
+    --lavender-light:#DED0F5;
+    --lavender-dark:#8067B7;
+    --cream:#FFF8E7;
+    --ink:#232342;
+    --font-display: 'Fredoka', system-ui, sans-serif;
+    --font-body: 'Nunito', system-ui, sans-serif;
+    --radius-lg: 28px;
+    --radius-md: 16px;
+  }
+
+  *,*::before,*::after{ box-sizing:border-box; }
+
+  html{
+    scroll-behavior:smooth;
+  }
+
+  body{
+    margin:0;
+    font-family:var(--font-body);
+    background: linear-gradient(180deg, var(--night-deep) 0%, var(--night-mid) 55%, var(--night-light) 100%);
+    color:var(--cream);
+    line-height:1.55;
+    overflow-x:hidden;
+  }
+
+  h1,h2,h3{ font-family:var(--font-display); margin:0; }
+
+  .skip-link{
+    position:absolute; left:-999px; top:auto;
+    background:var(--gold); color:var(--ink); padding:.75rem 1.25rem;
+    border-radius:0 0 var(--radius-md) 0; font-weight:700; z-index:100;
+  }
+  .skip-link:focus{ left:0; top:0; }
+
+  button{ font-family:var(--font-body); cursor:pointer; }
+  :focus-visible{ outline:3px solid var(--gold-light); outline-offset:3px; }
+
+  .container{ max-width:1100px; margin:0 auto; padding:0 1.5rem; }
+
+  /* ============================================================
+     STAR FIELD (decorative)
+  ============================================================ */
+  #starField{
+    position:absolute; inset:0; top:0; height:640px; overflow:hidden;
+    pointer-events:none; z-index:0;
+  }
+  .star{
+    position:absolute; width:var(--size,2px); height:var(--size,2px);
+    background:#fff; border-radius:50%; opacity:.6;
+    animation:twinkle 5s ease-in-out infinite;
+  }
+  @keyframes twinkle{ 0%,100%{opacity:.15;} 50%{opacity:1;} }
+  @media (prefers-reduced-motion: reduce){
+    .star{ animation:none; opacity:.5; }
+  }
+
+  /* ============================================================
+     HEADER
+  ============================================================ */
+  .site-header{
+    position:relative;
+    padding:3.5rem 1.5rem 5rem;
+    text-align:center;
+    overflow:hidden;
+    isolation:isolate;
+  }
+  .moon{
+    position:absolute; top:2rem; right:6%; width:90px; height:90px;
+    background:radial-gradient(circle at 35% 30%, #FFFDF5, var(--gold-light) 60%, var(--gold) 100%);
+    border-radius:50%;
+    box-shadow:0 0 60px 12px rgba(246,185,59,.35);
+    z-index:0;
+  }
+  .header-inner{ position:relative; z-index:1; max-width:720px; margin:0 auto; }
+  .mascot{ width:74px; height:74px; margin:0 auto 1rem; display:block; }
+  .site-title{
+    font-size:clamp(2.2rem, 5vw, 3.4rem);
+    font-weight:700;
+    color:var(--gold-light);
+    text-shadow:0 0 24px rgba(246,185,59,.45);
+    letter-spacing:.5px;
+  }
+  .tagline{
+    margin-top:.75rem;
+    font-size:1.15rem;
+    color:var(--cream);
+    opacity:.9;
+  }
+  .header-actions{
+    margin-top:2rem;
+    display:flex; gap:1rem; justify-content:center; flex-wrap:wrap;
+  }
+  .btn-pill{
+    font-family:var(--font-display);
+    font-weight:600;
+    font-size:1rem;
+    border:none;
+    border-radius:999px;
+    padding:.9rem 1.8rem;
+    background:var(--gold);
+    color:var(--ink);
+    box-shadow:0 8px 20px -6px rgba(0,0,0,.5);
+    transition:transform .18s ease, box-shadow .18s ease;
+  }
+  .btn-pill:hover, .btn-pill:focus-visible{
+    transform:translateY(-3px);
+    box-shadow:0 14px 26px -8px rgba(0,0,0,.55);
+  }
+  .btn-pill.secondary{
+    background:transparent; color:var(--cream);
+    border:2px solid rgba(255,248,231,.5);
+  }
+  .btn-pill.secondary:hover, .btn-pill.secondary:focus-visible{
+    border-color:var(--gold-light); color:var(--gold-light);
+  }
+
+  /* ============================================================
+     CHAPTER NAV
+  ============================================================ */
+  .chapter-nav{
+    position:sticky; top:0; z-index:20;
+    background:rgba(18,18,42,.9);
+    backdrop-filter:blur(6px);
+    border-bottom:1px solid rgba(255,255,255,.08);
+  }
+  .chapter-nav ul{
+    list-style:none; margin:0; padding:.6rem 1rem;
+    display:flex; gap:.6rem; overflow-x:auto;
+    max-width:1100px; margin:0 auto;
+  }
+  .chapter-nav a{
+    display:inline-block; white-space:nowrap;
+    font-weight:700; font-size:.9rem; text-decoration:none;
+    color:var(--cream); background:rgba(255,255,255,.06);
+    padding:.55rem 1.1rem; border-radius:999px;
+    border:1px solid rgba(255,255,255,.1);
+    transition:background .15s ease, color .15s ease;
+  }
+  .chapter-nav a:hover, .chapter-nav a:focus-visible{
+    background:var(--gold); color:var(--ink);
+  }
+
+  /* ============================================================
+     CHAPTER / SECTION
+  ============================================================ */
+  .chapter{
+    position:relative;
+    padding:4rem 1.5rem;
+    scroll-margin-top:70px;
+  }
+  .chapter-fairytales{ --accent:var(--coral); --accent-light:var(--coral-light); --accent-dark:var(--coral-dark); }
+  .chapter-world{ --accent:var(--teal); --accent-light:var(--teal-light); --accent-dark:var(--teal-dark); }
+  .chapter-ai{ --accent:var(--lavender); --accent-light:var(--lavender-light); --accent-dark:var(--lavender-dark); }
+
+  .chapter-head{ max-width:720px; margin:0 auto 2.75rem; text-align:center; }
+  .chapter-eyebrow{
+    font-family:var(--font-display); font-weight:600; font-size:.85rem;
+    letter-spacing:2px; text-transform:uppercase; color:var(--accent);
+  }
+  .chapter-title{ font-size:clamp(1.6rem,3.4vw,2.3rem); margin-top:.4rem; color:var(--cream); }
+  .chapter-intro{ margin-top:.9rem; opacity:.85; font-size:1.05rem; }
+
+  .story-grid{
+    max-width:1100px; margin:0 auto;
+    display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr));
+    gap:2.25rem;
+  }
+
+  /* ============================================================
+     STORY CARD
+  ============================================================ */
+  .story-card{
+    background:rgba(255,255,255,.04);
+    border:1px solid rgba(255,255,255,.08);
+    border-radius:var(--radius-lg);
+    padding:1.4rem;
+    transition:box-shadow .3s ease, transform .3s ease;
+  }
+  .story-card.is-highlighted{
+    box-shadow:0 0 0 3px var(--accent-light), 0 0 40px 6px var(--accent);
+    transform:translateY(-4px);
+  }
+
+  /* --- interactive flip image --- */
+  .story-image{
+    perspective:1200px;
+    width:100%; aspect-ratio:1/1;
+    max-width:220px; margin:0 auto 1.1rem;
+  }
+  .story-image-inner{
+    position:relative; width:100%; height:100%;
+    transform-style:preserve-3d;
+    transition:transform .65s cubic-bezier(.4,.2,.2,1);
+    border-radius:50%;
+  }
+  .story-image.is-flipped .story-image-inner{ transform:rotateY(180deg); }
+  .orb-face{
+    position:absolute; inset:0;
+    backface-visibility:hidden;
+    border-radius:50%;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center; padding:1.1rem;
+  }
+  .orb-front{
+    background:radial-gradient(circle at 35% 28%, var(--accent-light), var(--accent) 55%, var(--accent-dark) 100%);
+    color:#fff;
+    box-shadow:0 10px 26px -8px rgba(0,0,0,.55), inset 0 0 0 4px rgba(255,255,255,.12);
+  }
+  .story-icon{ width:52px; height:52px; color:#fff; margin-bottom:.35rem; }
+  .orb-label{ font-family:var(--font-display); font-weight:600; font-size:.82rem; }
+  .orb-back{
+    background:var(--cream); color:var(--ink);
+    transform:rotateY(180deg);
+    font-size:.82rem; font-weight:700;
+  }
+  .flip-hint{
+    display:block; margin-top:2.5rem;
+    font-size:1.05rem; text-align:center; color:var(--cream); opacity:0; height:0; width:0; overflow:hidden;
+  }
+
+  /* --- text body --- */
+  .story-title{ font-size:1.3rem; color:var(--cream); text-align:center; }
+  .story-teaser{ text-align:center; opacity:.85; font-size:.95rem; margin-top:.4rem; }
+
+  .toggle-btn{
+    display:flex; align-items:center; justify-content:space-between; gap:.6rem;
+    width:100%; margin-top:1rem;
+    background:rgba(255,255,255,.06);
+    border:1px solid rgba(255,255,255,.12);
+    color:var(--cream);
+    border-radius:var(--radius-md);
+    padding:.65rem 1rem;
+    font-weight:700; font-size:.9rem;
+    transition:background .15s ease;
+  }
+  .toggle-btn:hover, .toggle-btn:focus-visible{ background:rgba(255,255,255,.14); }
+  .toggle-btn .chevron{ transition:transform .25s ease; }
+  .toggle-btn.is-open .chevron{ transform:rotate(180deg); }
+
+  .story-text, .mini-game{
+    margin-top:.75rem;
+    background:rgba(0,0,0,.18);
+    border-radius:var(--radius-md);
+    padding:1rem 1.1rem;
+    font-size:.92rem;
+  }
+  .story-text p{ margin:0; }
+
+  .game-question{ font-weight:700; margin:0 0 .75rem; }
+  .game-options{ display:flex; flex-direction:column; gap:.5rem; }
+  .game-option{
+    text-align:left;
+    background:rgba(255,255,255,.06);
+    border:1px solid rgba(255,255,255,.15);
+    color:var(--cream);
+    border-radius:10px;
+    padding:.55rem .8rem;
+    font-size:.88rem;
+    font-weight:600;
+  }
+  .game-option:hover, .game-option:focus-visible{ background:rgba(255,255,255,.14); }
+  .game-option.is-correct{ background:var(--teal-dark); border-color:var(--teal-light); }
+  .game-option.is-wrong{ background:var(--coral-dark); border-color:var(--coral-light); }
+  .game-feedback{ margin:.8rem 0 0; font-weight:700; min-height:1.2em; }
+  .game-feedback.is-correct{ color:var(--teal-light); }
+  .game-feedback.is-wrong{ color:var(--coral-light); }
+
+  /* ============================================================
+     FOOTER
+  ============================================================ */
+  .site-footer{
+    background:var(--night-deep);
+    padding:3rem 1.5rem 2.5rem;
+    text-align:center;
+    border-top:1px solid rgba(255,255,255,.08);
+  }
+  .site-footer p{ max-width:640px; margin:.6rem auto; opacity:.8; font-size:.9rem; }
+  .footer-brand{ font-family:var(--font-display); color:var(--gold-light); font-size:1.15rem; }
+
+  @media (max-width:640px){
+    .story-image{ max-width:170px; }
+    .chapter{ padding:3rem 1rem; }
+  }
+</style>
+</head>
+<body>
+
+<a class="skip-link" href="#main">Skip to stories</a>
+
+<!-- ================= HEADER ================= -->
+<header class="site-header">
+  <div id="starField" aria-hidden="true"></div>
+  <div class="moon" aria-hidden="true"></div>
+  <div class="header-inner">
+    <svg class="mascot" viewBox="0 0 100 100" role="img" aria-label="Luma the star, the site's friendly guide">
+      <path fill="var(--gold)" d="M50 6 L61 38 L96 38 L67 58 L78 92 L50 71 L22 92 L33 58 L4 38 L39 38 Z"/>
+      <circle cx="42" cy="46" r="4" fill="var(--ink)"/>
+      <circle cx="60" cy="46" r="4" fill="var(--ink)"/>
+      <path d="M42 58 Q50 66 60 58" stroke="var(--ink)" stroke-width="3" fill="none" stroke-linecap="round"/>
+    </svg>
+    <h1 class="site-title">Luma's Storybook Sky</h1>
+    <p class="tagline">Where every star is a story waiting to be told.</p>
+    <div class="header-actions">
+      <button type="button" class="btn-pill" id="wheelBtn">🎡 Spin for a Surprise Story</button>
+      <a class="btn-pill secondary" href="#chapter-fairytales">📖 Start Reading</a>
+    </div>
+  </div>
+</header>
+
+<!-- ================= NAV ================= -->
+<nav class="chapter-nav" aria-label="Story chapters">
+  <ul>
+    <li><a href="#chapter-fairytales">Chapter One · Fairy Tales</a></li>
+    <li><a href="#chapter-world">Chapter Two · World Tales</a></li>
+    <li><a href="#chapter-ai">Chapter Three · AI Story Lab</a></li>
+  </ul>
+</nav>
+
+<main id="main">
+
+  <!-- ================= CHAPTER ONE ================= -->
+  <section id="chapter-fairytales" class="chapter chapter-fairytales" aria-labelledby="fairytales-heading">
+    <div class="chapter-head">
+      <p class="chapter-eyebrow">Chapter One</p>
+      <h2 id="fairytales-heading" class="chapter-title">Classic Fairy Tales</h2>
+      <p class="chapter-intro">Once upon a time never gets old. Here are four beloved fairy tales, gently retold.</p>
+    </div>
+
+    <div class="story-grid">
+
+      <!-- Cinderella -->
+      <article class="story-card">
+        <div class="story-image" tabindex="0" role="button" aria-pressed="false" aria-label="Flip to reveal a fun fact about Cinderella">
+          <div class="story-image-inner">
+            <div class="orb-face orb-front">
+              <svg class="story-icon" viewBox="0 0 100 100" aria-hidden="true"><path fill="currentColor" d="M15 78 L15 55 Q15 44 29 41 L54 33 Q70 27 79 38 Q87 48 79 57 L79 68 Q79 78 68 78 Z"/><circle cx="66" cy="46" r="3" fill="var(--coral-dark)"/></svg>
+              <span class="orb-label">Cinderella</span>
+            </div>
+            <div class="orb-face orb-back"><p>Over 500 versions of this story are told around the world!</p></div>
+          </div>
+        </div>
+        <h3 class="story-title">Cinderella and the Glass Slipper</h3>
+        <p class="story-teaser">A kind girl, a lost slipper, and a midnight deadline she must not miss.</p>
+        <button type="button" class="toggle-btn" data-target="text-cinderella" aria-expanded="false">📖 Read the Story <span class="chevron">▾</span></button>
+        <div class="story-text" id="text-cinderella" hidden>
+          <p>Cinderella lived with a stepmother and two stepsisters who kept all the kindness for themselves and left the chores for her. When a royal ball was announced, Cinderella longed to go — until her fairy godmother appeared in a puff of sparkling light. With a wave of her wand, rags became a shimmering gown, a pumpkin became a coach, and glass slippers appeared on Cinderella's feet. "Home by midnight," the fairy godmother warned. Cinderella danced all night with the prince, but when the clock struck twelve, she dashed off so quickly that one glass slipper slipped from her foot — and led the prince straight to her door.</p>
+        </div>
+        <button type="button" class="toggle-btn game-btn" data-target="game-cinderella" aria-expanded="false">🎲 Play a Mini-Game <span class="chevron">▾</span></button>
+        <div class="mini-game" id="game-cinderella" hidden data-success="That glass slipper was the clue that helped the prince find her!">
+          <p class="game-question">What did Cinderella leave behind when she rushed off at midnight?</p>
+          <div class="game-options">
+            <button type="button" class="game-option" data-correct="false">Her crown</button>
+            <button type="button" class="game-option" data-correct="true">A glass slipper</button>
+            <button type="button" class="game-option" data-correct="false">Her broom</button>
+          </div>
+          <p class="game-feedback" aria-live="polite"></p>
+        </div>
+      </article>
+
+      <!-- Little Red Riding Hood -->
+      <article class="story-card">
+        <div class="story-image" tabindex="0" role="button" aria-pressed="false" aria-label="Flip to reveal a fun fact about Little Red Riding Hood">
+          <div class="story-image-inner">
+            <div class="orb-face orb-front">
+              <svg class="story-icon" viewBox="0 0 100 100" aria-hidden="true"><path fill="currentColor" d="M50 14 Q76 14 79 58 L21 58 Q24 14 50 14 Z"/><circle cx="50" cy="40" r="11" fill="var(--coral-dark)"/></svg>
+              <span class="orb-label">Red Riding Hood</span>
+            </div>
+            <div class="orb-face orb-back"><p>In some very old versions, the girl outsmarts the wolf all by herself!</p></div>
+          </div>
+        </div>
+        <h3 class="story-title">Little Red Riding Hood</h3>
+        <p class="story-teaser">A girl in a red cloak learns the forest path holds more than flowers.</p>
+        <button type="button" class="toggle-btn" data-target="text-redriding" aria-expanded="false">📖 Read the Story <span class="chevron">▾</span></button>
+        <div class="story-text" id="text-redriding" hidden>
+          <p>Little Red Riding Hood set off through the forest with a basket of goodies for her grandmother, humming as she walked the winding path. A sly wolf spotted her and hurried ahead, slipping into Grandmother's cottage before Red arrived. When Red knocked and stepped inside, something about "Grandmother" seemed strange — bigger ears, bigger eyes, a much bigger smile. Just as the wolf leaned in close, a woodcutter passing by heard the commotion and burst through the door, shooing the startled wolf out the window and off into the trees. Red and her grandmother laughed with relief and shared the basket of goodies together.</p>
+        </div>
+        <button type="button" class="toggle-btn game-btn" data-target="game-redriding" aria-expanded="false">🎲 Play a Mini-Game <span class="chevron">▾</span></button>
+        <div class="mini-game" id="game-redriding" hidden data-success="She was bringing a basket of goodies just for Grandma!">
+          <p class="game-question">Who was Little Red Riding Hood on her way to visit?</p>
+          <div class="game-options">
+            <button type="button" class="game-option" data-correct="false">Her teacher</button>
+            <button type="button" class="game-option" data-correct="true">Her grandmother</button>
+            <button type="button" class="game-option" data-correct="false">Her best friend</button>
+          </div>
+          <p class="game-feedback" aria-live="polite"></p>
+        </div>
+      </article>
+
+      <!-- Three Little Pigs -->
+      <article class="story-card">
+        <div class="story-image" tabindex="0" role="button" aria-pressed="false" aria-label="Flip to reveal a fun fact about The Three Little Pigs">
+          <div class="story-image-inner">
+            <div class="orb-face orb-front">
+              <svg class="story-icon" viewBox="0 0 100 100" aria-hidden="true"><rect fill="currentColor" x="26" y="52" width="48" height="28"/><path fill="currentColor" d="M20 52 L50 24 L80 52 Z"/></svg>
+              <span class="orb-label">Three Little Pigs</span>
+            </div>
+            <div class="orb-face orb-back"><p>This tale teaches an old idea: things built with care and patience tend to last!</p></div>
+          </div>
+        </div>
+        <h3 class="story-title">The Three Little Pigs</h3>
+        <p class="story-teaser">Three siblings, three houses, and one huffing, puffing problem.</p>
+        <button type="button" class="toggle-btn" data-target="text-pigs" aria-expanded="false">📖 Read the Story <span class="chevron">▾</span></button>
+        <div class="story-text" id="text-pigs" hidden>
+          <p>Three little pigs left home to build houses of their own. The first built with straw, quick and easy. The second built with sticks, a little sturdier. The third pig took his time, building with heavy bricks. Along came a hungry wolf who huffed and puffed the straw house down, then huffed and puffed the stick house down too! The two pigs ran to their brother's brick house and bolted the door. The wolf huffed, puffed, and puffed some more — but the brick house didn't budge an inch. Tired out, the wolf trotted off down the road and never bothered the pigs again.</p>
+        </div>
+        <button type="button" class="toggle-btn game-btn" data-target="game-pigs" aria-expanded="false">🎲 Play a Mini-Game <span class="chevron">▾</span></button>
+        <div class="mini-game" id="game-pigs" hidden data-success="Bricks take longer to build, but they sure are sturdy!">
+          <p class="game-question">Which pig's house kept the wolf out for good?</p>
+          <div class="game-options">
+            <button type="button" class="game-option" data-correct="false">The straw house</button>
+            <button type="button" class="game-option" data-correct="false">The stick house</button>
+            <button type="button" class="game-option" data-correct="true">The brick house</button>
+          </div>
+          <p class="game-feedback" aria-live="polite"></p>
+        </div>
+      </article>
+
+      <!-- Jack and the Beanstalk -->
+      <article class="story-card">
+        <div class="story-image" tabindex="0" role="button" aria-pressed="false" aria-label="Flip to reveal a fun fact about Jack and the Beanstalk">
+          <div class="story-image-inner">
+            <div class="orb-face orb-front">
+              <svg class="story-icon" viewBox="0 0 100 100" aria-hidden="true"><path stroke="currentColor" stroke-width="6" fill="none" stroke-linecap="round" d="M52 88 C30 74 74 56 50 42 C28 28 70 18 56 6"/><ellipse cx="38" cy="60" rx="7" ry="4" fill="currentColor"/><ellipse cx="64" cy="30" rx="7" ry="4" fill="currentColor"/></svg>
+              <span class="orb-label">Jack &amp; Beanstalk</span>
+            </div>
+            <div class="orb-face orb-back"><p>Tales about climbing to a sky-world above the clouds show up in folklore worldwide!</p></div>
+          </div>
+        </div>
+        <h3 class="story-title">Jack and the Beanstalk</h3>
+        <p class="story-teaser">One magic bean grows into a ladder all the way to the clouds.</p>
+        <button type="button" class="toggle-btn" data-target="text-beanstalk" aria-expanded="false">📖 Read the Story <span class="chevron">▾</span></button>
+        <div class="story-text" id="text-beanstalk" hidden>
+          <p>Jack and his mother had little money left, so Jack was sent to sell their old cow. On the way, a stranger offered him a handful of magic beans instead of coins, and Jack, curious, agreed to the trade. His mother was furious and tossed the beans out the window — but by morning, an enormous beanstalk had grown all the way up into the clouds! Jack climbed higher and higher until he reached a castle in the sky, home to a giant with a hen that laid golden eggs. Jack borrowed the clever hen, climbed back down, and chopped the beanstalk before the giant could follow.</p>
+        </div>
+        <button type="button" class="toggle-btn game-btn" data-target="game-beanstalk" aria-expanded="false">🎲 Play a Mini-Game <span class="chevron">▾</span></button>
+        <div class="mini-game" id="game-beanstalk" hidden data-success="One trade, and an entire beanstalk grew overnight!">
+          <p class="game-question">What did Jack trade for the magic beans?</p>
+          <div class="game-options">
+            <button type="button" class="game-option" data-correct="true">His cow</button>
+            <button type="button" class="game-option" data-correct="false">His hat</button>
+            <button type="button" class="game-option" data-correct="false">His boots</button>
+          </div>
+          <p class="game-feedback" aria-live="polite"></p>
+        </div>
+      </article>
+
+    </div>
+  </section>
+
+  <!-- ================= CHAPTER TWO ================= -->
+  <section id="chapter-world" class="chapter chapter-world" aria-labelledby="world-heading">
+    <div class="chapter-head">
+      <p class="chapter-eyebrow">Chapter Two</p>
+      <h2 id="world-heading" class="chapter-title">Tales From Around the World</h2>
+      <p class="chapter-intro">Passed down by firelight and front porches for generations, these folk tales come from communities across the globe — a little different every time they're told.</p>
+    </div>
+
+    <div class="story-grid">
+
+      <!-- Anansi -->
+      <article class="story-card">
+        <div class="story-image" tabindex="0" role="button" aria-pressed="false" aria-label="Flip to reveal a fun fact about Anansi and the Pot of Wisdom">
+          <div class="story-image-inner">
+            <div class="orb-face orb-front">
+              <svg class="story-icon" viewBox="0 0 100 100" aria-hidden="true">
+                <circle cx="50" cy="50" r="34" fill="none" stroke="currentColor" stroke-width="3"/>
+                <circle cx="50" cy="50" r="22" fill="none" stroke="currentColor" stroke-width="3"/>
+                <circle cx="50" cy="50" r="10" fill="none" stroke="currentColor" stroke-width="3"/>
+                <line x1="50" y1="16" x2="50" y2="84" stroke="currentColor" stroke-width="3"/>
+                <line x1="16" y1="50" x2="84" y2="50" stroke="currentColor" stroke-width="3"/>
+                <line x1="26" y1="26" x2="74" y2="74" stroke="currentColor" stroke-width="3"/>
+                <line x1="74" y1="26" x2="26" y2="74" stroke="currentColor" stroke-width="3"/>
+              </svg>
+              <span class="orb-label">Anansi</span>
+            </div>
+            <div class="orb-face orb-back"><p>Anansi is one of West Africa's most famous trickster characters!</p></div>
+          </div>
+        </div>
+        <h3 class="story-title">Anansi and the Pot of Wisdom</h3>
+        <p class="story-teaser">A clever spider tries to keep all the world's wisdom to himself.</p>
+        <button type="button" class="toggle-btn" data-target="text-anansi" aria-expanded="false">📖 Read the Story <span class="chevron">▾</span></button>
+        <div class="story-text" id="text-anansi" hidden>
+          <p>Long ago, Anansi the spider decided the world's wisdom belonged to him alone. He gathered every clever idea into a great clay pot and set off to hide it at the top of the tallest tree, where no one else could reach it. But Anansi tied the pot to the front of his body, and it kept bumping his knees, making the climb impossible. His young son called out, "Father, wouldn't it be easier on your back?" Frustrated that even his son had outwitted him, Anansi flung the pot down in surprise. It shattered, and wisdom scattered across the whole world — which is why a little bit of wisdom can be found in everyone.</p>
+        </div>
+        <button type="button" class="toggle-btn game-btn" data-target="game-anansi" aria-expanded="false">🎲 Play a Mini-Game <span class="chevron">▾</span></button>
+        <div class="mini-game" id="game-anansi" hidden data-success="Good thing his son was there to help him think it through!">
+          <p class="game-question">Where did Anansi try to hide his pot of wisdom?</p>
+          <div class="game-options">
+            <button type="button" class="game-option" data-correct="false">Under a rock</button>
+            <button type="button" class="game-option" data-correct="true">At the top of a tall tree</button>
+            <button type="button" class="game-option" data-correct="false">In a deep well</button>
+          </div>
+          <p class="game-feedback" aria-live="polite"></p>
+        </div>
+      </article>
+
+      <!-- Momotaro -->
+      <article class="story-card">
+        <div class="story-image" tabindex="0" role="button" aria-pressed="false" aria-label="Flip to reveal a fun fact about Momotaro">
+          <div class="story-image-inner">
+            <div class="orb-face orb-front">
+              <svg class="story-icon" viewBox="0 0 100 100" aria-hidden="true"><path fill="currentColor" d="M50 22 C30 22 21 42 26 61 C31 79 45 87 50 87 C55 87 69 79 74 61 C79 42 70 22 50 22 Z"/><path stroke="var(--teal-dark)" stroke-width="3" fill="none" d="M50 26 Q46 40 50 55"/><ellipse cx="50" cy="18" rx="6" ry="9" fill="currentColor"/></svg>
+              <span class="orb-label">Momotaro</span>
+            </div>
+            <div class="orb-face orb-back"><p>Momotaro is one of Japan's most beloved folk heroes!</p></div>
+          </div>
+        </div>
+        <h3 class="story-title">Momotaro, the Peach Boy</h3>
+        <p class="story-teaser">A boy found inside a giant peach grows up to protect his village.</p>
+        <button type="button" class="toggle-btn" data-target="text-momotaro" aria-expanded="false">📖 Read the Story <span class="chevron">▾</span></button>
+        <div class="story-text" id="text-momotaro" hidden>
+          <p>An old couple who longed for a child found a giant peach floating down the river. Inside, they discovered a cheerful baby boy and named him Momotaro, "Peach Boy." He grew up strong, kind, and brave, and one day set off on a journey to protect his village. Along the way, he shared his kibi dango dumplings with a loyal dog, a clever monkey, and a sharp-eyed pheasant, and the four became fast friends. Together, the unlikely team faced down a band of troublesome ogres who had been causing mischief on a nearby island. With teamwork and courage, they restored peace — and Momotaro returned home a hero, dumplings and all.</p>
+        </div>
+        <button type="button" class="toggle-btn game-btn" data-target="game-momotaro" aria-expanded="false">🎲 Play a Mini-Game <span class="chevron">▾</span></button>
+        <div class="mini-game" id="game-momotaro" hidden data-success="That's how he got his name — 'Peach Boy'!">
+          <p class="game-question">Where was Momotaro found?</p>
+          <div class="game-options">
+            <button type="button" class="game-option" data-correct="true">Inside a giant peach</button>
+            <button type="button" class="game-option" data-correct="false">Under a bridge</button>
+            <button type="button" class="game-option" data-correct="false">In a bamboo basket</button>
+          </div>
+          <p class="game-feedback" aria-live="polite"></p>
+        </div>
+      </article>
+
+      <!-- Baba Yaga -->
+      <article class="story-card">
+        <div class="story-image" tabindex="0" role="button" aria-pressed="false" aria-label="Flip to reveal a fun fact about Baba Yaga's Forest Test">
+          <div class="story-image-inner">
+            <div class="orb-face orb-front">
+              <svg class="story-icon" viewBox="0 0 100 100" aria-hidden="true"><path fill="currentColor" d="M68 14 A18 18 0 1 0 68 50 A14 14 0 1 1 68 14 Z"/><path fill="currentColor" d="M35 46 L45 64 L25 64 Z"/><path fill="currentColor" d="M33 60 L48 84 L18 84 Z"/></svg>
+              <span class="orb-label">Baba Yaga</span>
+            </div>
+            <div class="orb-face orb-back"><p>Baba Yaga's hut is said to stand on giant chicken legs and can turn around on its own!</p></div>
+          </div>
+        </div>
+        <h3 class="story-title">Baba Yaga's Forest Test</h3>
+        <p class="story-teaser">Deep in the woods lives an old woman whose hut has a mind of its own.</p>
+        <button type="button" class="toggle-btn" data-target="text-babayaga" aria-expanded="false">📖 Read the Story <span class="chevron">▾</span></button>
+        <div class="story-text" id="text-babayaga" hidden>
+          <p>Deep in a quiet forest stood a curious hut that could turn to face visitors all on its own — home to Baba Yaga, an old woman full of mysterious magic. A girl who needed her help walked bravely to the hut and asked to come inside. Baba Yaga agreed, but only if the girl would sweep the yard, feed the hungry animals, and tend the fire with care. Rather than complain, the girl did every task with a cheerful heart. Impressed by her kindness, Baba Yaga sent her home with glowing embers to light her family's fire — and a little wisdom about how patience and kindness open even the strangest doors.</p>
+        </div>
+        <button type="button" class="toggle-btn game-btn" data-target="game-babayaga" aria-expanded="false">🎲 Play a Mini-Game <span class="chevron">▾</span></button>
+        <div class="mini-game" id="game-babayaga" hidden data-success="It can turn to face visitors all by itself!">
+          <p class="game-question">What's special about Baba Yaga's hut in many stories?</p>
+          <div class="game-options">
+            <button type="button" class="game-option" data-correct="false">It can fly</button>
+            <button type="button" class="game-option" data-correct="true">It stands on chicken legs and can turn around</button>
+            <button type="button" class="game-option" data-correct="false">It's made of candy</button>
+          </div>
+          <p class="game-feedback" aria-live="polite"></p>
+        </div>
+      </article>
+
+      <!-- Juan Bobo -->
+      <article class="story-card">
+        <div class="story-image" tabindex="0" role="button" aria-pressed="false" aria-label="Flip to reveal a fun fact about Juan Bobo and the Pot of Rice">
+          <div class="story-image-inner">
+            <div class="orb-face orb-front">
+              <svg class="story-icon" viewBox="0 0 100 100" aria-hidden="true"><path fill="currentColor" d="M24 54 Q24 78 50 78 Q76 78 76 54 Z"/><rect fill="currentColor" x="18" y="46" width="64" height="9" rx="4"/><path stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round" d="M40 38 Q36 30 40 22 M56 38 Q52 30 56 22"/></svg>
+              <span class="orb-label">Juan Bobo</span>
+            </div>
+            <div class="orb-face orb-back"><p>Juan Bobo stories are beloved across Puerto Rico for their laughs and gentle lessons!</p></div>
+          </div>
+        </div>
+        <h3 class="story-title">Juan Bobo and the Pot of Rice</h3>
+        <p class="story-teaser">A well-meaning boy tries to help his mother, with hilariously mixed-up results.</p>
+        <button type="button" class="toggle-btn" data-target="text-juanbobo" aria-expanded="false">📖 Read the Story <span class="chevron">▾</span></button>
+        <div class="story-text" id="text-juanbobo" hidden>
+          <p>Juan Bobo's mother asked him to carry a pot of rice to market very carefully so it wouldn't spill. Juan Bobo listened closely — a little too literally. Worried the rice might tip over, he decided the safest thing to do was to tie the pot firmly to his head and walk the rest of the way balancing it like a hat! By the time he arrived, rice was scattered everywhere except the market stall. His mother laughed so hard she could barely scold him, then gently explained what she'd really meant. Juan Bobo grinned and promised that next time, he'd ask a question first — just to be sure.</p>
+        </div>
+        <button type="button" class="toggle-btn game-btn" data-target="game-juanbobo" aria-expanded="false">🎲 Play a Mini-Game <span class="chevron">▾</span></button>
+        <div class="mini-game" id="game-juanbobo" hidden data-success="Asking first can save a whole pot of rice!">
+          <p class="game-question">What lesson does Juan Bobo usually learn?</p>
+          <div class="game-options">
+            <button type="button" class="game-option" data-correct="true">To ask questions when he's unsure</button>
+            <button type="button" class="game-option" data-correct="false">To never help his mother</button>
+            <button type="button" class="game-option" data-correct="false">To run away from home</button>
+          </div>
+          <p class="game-feedback" aria-live="polite"></p>
+        </div>
+      </article>
+
+    </div>
+  </section>
+
+  <!-- ================= CHAPTER THREE ================= -->
+  <section id="chapter-ai" class="chapter chapter-ai" aria-labelledby="ai-heading">
+    <div class="chapter-head">
+      <p class="chapter-eyebrow">Chapter Three</p>
+      <h2 id="ai-heading" class="chapter-title">AI Story Lab</h2>
+      <p class="chapter-intro">Brand new and never told before — these stories were dreamed up by AI especially for this library. You're among the very first to read them!</p>
+    </div>
+
+    <div class="story-grid">
+
+      <!-- Luma -->
+      <article class="story-card">
+        <div class="story-image" tabindex="0" role="button" aria-pressed="false" aria-label="Flip to reveal a fun fact about Luma and the Lantern of Lost Dreams">
+          <div class="story-image-inner">
+            <div class="orb-face orb-front">
+              <svg class="story-icon" viewBox="0 0 100 100" aria-hidden="true"><rect fill="currentColor" x="35" y="42" width="30" height="34" rx="8"/><path stroke="currentColor" stroke-width="5" fill="none" d="M35 47 Q50 20 65 47"/><path fill="currentColor" d="M50 24 Q44 34 50 42 Q56 34 50 24 Z"/></svg>
+              <span class="orb-label">Luma's Lantern</span>
+            </div>
+            <div class="orb-face orb-back"><p>This story was freshly imagined by AI, just for this library!</p></div>
+          </div>
+        </div>
+        <h3 class="story-title">Luma and the Lantern of Lost Dreams</h3>
+        <p class="story-teaser">A little star-girl collects forgotten dreams and lights the way home.</p>
+        <button type="button" class="toggle-btn" data-target="text-luma" aria-expanded="false">📖 Read the Story <span class="chevron">▾</span></button>
+        <div class="story-text" id="text-luma" hidden>
+          <p>Luma was a tiny star who tumbled from the night sky and landed softly in a quiet town. Wandering the sleepy streets, she noticed little glimmers scattered along the sidewalks — dreams that people had forgotten on their way to morning. Luma gathered each one gently into her lantern, watching it glow a little brighter with every dream she saved. One by one, she found the right window and the right dreamer, tucking each glimmer back where it belonged. By the time the sun rose, Luma's lantern was empty again, but the whole town felt a little more hopeful — and Luma knew she'd found her purpose among the stars.</p>
+        </div>
+        <button type="button" class="toggle-btn game-btn" data-target="game-luma" aria-expanded="false">🎲 Play a Mini-Game <span class="chevron">▾</span></button>
+        <div class="mini-game" id="game-luma" hidden data-success="Every dream she finds gets to go home to its dreamer!">
+          <p class="game-question">What does Luma gather into her lantern?</p>
+          <div class="game-options">
+            <button type="button" class="game-option" data-correct="true">Lost dreams</button>
+            <button type="button" class="game-option" data-correct="false">Coins</button>
+            <button type="button" class="game-option" data-correct="false">Seashells</button>
+          </div>
+          <p class="game-feedback" aria-live="polite"></p>
+        </div>
+      </article>
+
+      <!-- Pip -->
+      <article class="story-card">
+        <div class="story-image" tabindex="0" role="button" aria-pressed="false" aria-label="Flip to reveal a fun fact about Pip the Robot Who Learned to Laugh">
+          <div class="story-image-inner">
+            <div class="orb-face orb-front">
+              <svg class="story-icon" viewBox="0 0 100 100" aria-hidden="true"><rect fill="currentColor" x="26" y="32" width="48" height="42" rx="14"/><circle cx="40" cy="53" r="5" fill="var(--lavender-dark)"/><circle cx="60" cy="53" r="5" fill="var(--lavender-dark)"/><path stroke="var(--lavender-dark)" stroke-width="3" fill="none" stroke-linecap="round" d="M40 64 Q50 71 60 64"/><line x1="50" y1="32" x2="50" y2="18" stroke="currentColor" stroke-width="4"/><circle cx="50" cy="14" r="5" fill="currentColor"/></svg>
+              <span class="orb-label">Pip the Robot</span>
+            </div>
+            <div class="orb-face orb-back"><p>This is an original AI-generated story — Pip doesn't exist anywhere else!</p></div>
+          </div>
+        </div>
+        <h3 class="story-title">Pip the Robot Who Learned to Laugh</h3>
+        <p class="story-teaser">A small robot built to work discovers something new: fun.</p>
+        <button type="button" class="toggle-btn" data-target="text-pip" aria-expanded="false">📖 Read the Story <span class="chevron">▾</span></button>
+        <div class="story-text" id="text-pip" hidden>
+          <p>Pip was a small robot built to sort bolts in a busy factory, one clink at a time, exactly as his instructions described. Laughter was never part of his programming — until a curious child visiting the factory giggled so suddenly that Pip's gears froze in confusion. Determined to understand this strange new sound, Pip studied giggles, chuckles, and snorts, trying each one out loud with mixed results. Then, while attempting a wobbly cartwheel to impress his new friend, Pip toppled straight into a bin of bouncy bolts — and out came a real, genuine laugh. From that day on, Pip sorted bolts with a smile, and the whole factory felt a little brighter.</p>
+        </div>
+        <button type="button" class="toggle-btn game-btn" data-target="game-pip" aria-expanded="false">🎲 Play a Mini-Game <span class="chevron">▾</span></button>
+        <div class="mini-game" id="game-pip" hidden data-success="Turns out laughing is even better than sorting bolts!">
+          <p class="game-question">What does Pip learn to do for the first time?</p>
+          <div class="game-options">
+            <button type="button" class="game-option" data-correct="true">Laugh</button>
+            <button type="button" class="game-option" data-correct="false">Fly</button>
+            <button type="button" class="game-option" data-correct="false">Swim</button>
+          </div>
+          <p class="game-feedback" aria-live="polite"></p>
+        </div>
+      </article>
+
+      <!-- Zuri -->
+      <article class="story-card">
+        <div class="story-image" tabindex="0" role="button" aria-pressed="false" aria-label="Flip to reveal a fun fact about The Cloud Kingdom of Zuri">
+          <div class="story-image-inner">
+            <div class="orb-face orb-front">
+              <svg class="story-icon" viewBox="0 0 100 100" aria-hidden="true"><path fill="currentColor" d="M25 66 Q14 66 14 55 Q14 45 27 46 Q30 32 47 32 Q60 32 65 43 Q80 41 83 55 Q86 66 72 66 Z"/><rect fill="currentColor" x="45" y="18" width="10" height="16"/><path fill="currentColor" d="M45 18 L50 8 L55 18 Z"/></svg>
+              <span class="orb-label">Cloud Kingdom</span>
+            </div>
+            <div class="orb-face orb-back"><p>This is a brand-new AI-created tale, invented for this story world!</p></div>
+          </div>
+        </div>
+        <h3 class="story-title">The Cloud Kingdom of Zuri</h3>
+        <p class="story-teaser">Princess Zuri rules a kingdom built from clouds — until they start drifting apart.</p>
+        <button type="button" class="toggle-btn" data-target="text-zuri" aria-expanded="false">📖 Read the Story <span class="chevron">▾</span></button>
+        <div class="story-text" id="text-zuri" hidden>
+          <p>High above the clouds sat a shimmering kingdom ruled by young Princess Zuri, held together not by walls or chains, but by the kindness her people shared with one another. One day, a small disagreement between two neighbors grew and grew, and the clouds beneath the kingdom began to drift apart. Worried, Zuri set off across the scattering cloud islands, listening carefully to everyone and reminding them of the kindness that once bound their home together. Slowly, cloud by cloud, the kingdom began to knit itself back into one. Zuri smiled, realizing the truest magic of her kingdom had never been in the clouds at all — it had always been in her people.</p>
+        </div>
+        <button type="button" class="toggle-btn game-btn" data-target="game-zuri" aria-expanded="false">🎲 Play a Mini-Game <span class="chevron">▾</span></button>
+        <div class="mini-game" id="game-zuri" hidden data-success="Kindness turned out to be the kingdom's real magic!">
+          <p class="game-question">What really holds the Cloud Kingdom together?</p>
+          <div class="game-options">
+            <button type="button" class="game-option" data-correct="true">Kindness between its people</button>
+            <button type="button" class="game-option" data-correct="false">Metal chains</button>
+            <button type="button" class="game-option" data-correct="false">Giant ropes</button>
+          </div>
+          <p class="game-feedback" aria-live="polite"></p>
+        </div>
+      </article>
+
+      <!-- Whispering Map -->
+      <article class="story-card">
+        <div class="story-image" tabindex="0" role="button" aria-pressed="false" aria-label="Flip to reveal a fun fact about The Whispering Map to Nowhere">
+          <div class="story-image-inner">
+            <div class="orb-face orb-front">
+              <svg class="story-icon" viewBox="0 0 100 100" aria-hidden="true"><path fill="currentColor" d="M50 12 L59 41 L88 50 L59 59 L50 88 L41 59 L12 50 L41 41 Z"/><circle cx="50" cy="50" r="7" fill="var(--lavender-dark)"/></svg>
+              <span class="orb-label">Whispering Map</span>
+            </div>
+            <div class="orb-face orb-back"><p>The map, the friends, and the places they find are all brand new!</p></div>
+          </div>
+        </div>
+        <h3 class="story-title">The Whispering Map to Nowhere</h3>
+        <p class="story-teaser">A map that redraws itself leads two friends somewhere new each time.</p>
+        <button type="button" class="toggle-btn" data-target="text-map" aria-expanded="false">📖 Read the Story <span class="chevron">▾</span></button>
+        <div class="story-text" id="text-map" hidden>
+          <p>Two curious friends found an old map tucked in a dusty attic, its lines shifting ever so slightly whenever they blinked. Every time they unfolded it, the map whispered softly and redrew itself into a brand-new path they'd never seen before — a hidden garden, a floating library, a staircase made of moonlight. Each little adventure was different, but the map always led them somewhere wonderful and always found its way back home before dinnertime. The friends never did learn exactly where the map's magic came from. They only knew that whenever curiosity led the way, the whispering map was happy to follow.</p>
+        </div>
+        <button type="button" class="toggle-btn game-btn" data-target="game-map" aria-expanded="false">🎲 Play a Mini-Game <span class="chevron">▾</span></button>
+        <div class="mini-game" id="game-map" hidden data-success="A new adventure every single time — how wonderful!">
+          <p class="game-question">What happens every time the friends unfold the map?</p>
+          <div class="game-options">
+            <button type="button" class="game-option" data-correct="true">It shows them somewhere brand new</button>
+            <button type="button" class="game-option" data-correct="false">It disappears forever</button>
+            <button type="button" class="game-option" data-correct="false">It turns to stone</button>
+          </div>
+          <p class="game-feedback" aria-live="polite"></p>
+        </div>
+      </article>
+
+    </div>
+  </section>
+
+</main>
+
+<!-- ================= FOOTER ================= -->
+<footer class="site-footer">
+  <p class="footer-brand">🌟 Luma's Storybook Sky</p>
+  <p>A magical library for curious young readers — tap a glowing story, read along, and try the mini-game inside.</p>
+  <p>For grown-ups: the fairy tale and folk tale retellings on this page are short original summaries written for this site. Every story in the AI Story Lab is wholly new, generated just for this library.</p>
+  <p>Made with ✨ for kids who love a good story.</p>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+  var prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---- star field ---- */
+  var starField = document.getElementById('starField');
+  if (starField) {
+    var count = 45;
+    for (var i = 0; i < count; i++) {
+      var star = document.createElement('span');
+      star.className = 'star';
+      star.style.left = (Math.random() * 100) + '%';
+      star.style.top = (Math.random() * 100) + '%';
+      var size = (Math.random() * 2 + 1).toFixed(1) + 'px';
+      star.style.setProperty('--size', size);
+      if (!prefersReducedMotion) {
+        star.style.animationDelay = (Math.random() * 5).toFixed(1) + 's';
+      } else {
+        star.style.animation = 'none';
+      }
+      starField.appendChild(star);
+    }
+  }
+
+  /* ---- flip cards ---- */
+  var images = document.querySelectorAll('.story-image');
+  images.forEach(function (img) {
+    function flip() {
+      var flipped = img.classList.toggle('is-flipped');
+      img.setAttribute('aria-pressed', String(flipped));
+    }
+    img.addEventListener('click', flip);
+    img.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        flip();
+      }
+    });
+  });
+
+  /* ---- toggle buttons (read story / mini game) ---- */
+  var toggleButtons = document.querySelectorAll('.toggle-btn');
+  toggleButtons.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var targetId = btn.getAttribute('data-target');
+      var target = document.getElementById(targetId);
+      if (!target) return;
+      var isOpen = btn.getAttribute('aria-expanded') === 'true';
+      target.hidden = isOpen;
+      btn.setAttribute('aria-expanded', String(!isOpen));
+      btn.classList.toggle('is-open', !isOpen);
+    });
+  });
+
+  /* ---- mini-game quizzes ---- */
+  var options = document.querySelectorAll('.game-option');
+  options.forEach(function (opt) {
+    opt.addEventListener('click', function () {
+      var game = opt.closest('.mini-game');
+      var feedback = game.querySelector('.game-feedback');
+      var correct = opt.getAttribute('data-correct') === 'true';
+      game.querySelectorAll('.game-option').forEach(function (o) {
+        o.classList.remove('is-correct', 'is-wrong');
+      });
+      if (correct) {
+        opt.classList.add('is-correct');
+        feedback.textContent = '🎉 Correct! ' + (game.getAttribute('data-success') || 'Great job!');
+        feedback.className = 'game-feedback is-correct';
+      } else {
+        opt.classList.add('is-wrong');
+        feedback.textContent = 'Not quite — give it another try!';
+        feedback.className = 'game-feedback is-wrong';
+      }
+    });
+  });
+
+  /* ---- story wheel ---- */
+  var wheelBtn = document.getElementById('wheelBtn');
+  if (wheelBtn) {
+    wheelBtn.addEventListener('click', function () {
+      var cards = document.querySelectorAll('.story-card');
+      if (!cards.length) return;
+      var pick = cards[Math.floor(Math.random() * cards.length)];
+      pick.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth', block: 'center' });
+      pick.classList.add('is-highlighted');
+      window.setTimeout(function () {
+        pick.classList.remove('is-highlighted');
+      }, 2200);
+    });
+  }
+})();
+</script>
+
+</body>
+</html>
